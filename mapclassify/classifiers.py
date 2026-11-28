@@ -2716,10 +2716,10 @@ class MaxP(MapClassifier):
     >>> cal = mapclassify.load_example()
     >>> mp = mapclassify.MaxP(cal)
     >>> mp.bins
-    array([3.16000e+00, 1.26300e+01, 1.67000e+01, 2.04700e+01, 4.11145e+03])
+    array([   4.51,   10.33,  192.05,  722.85, 4111.45])
 
     >>> mp.counts.tolist()
-    [18, 16, 3, 1, 20]
+    [22, 9, 21, 5, 1]
     """
 
     def __init__(self, y, k=K, initial=1000, seed1=0, seed2=1):
@@ -2743,6 +2743,9 @@ class MaxP(MapClassifier):
             x = x.reshape((x.size, 1))
         n, tmp = x.shape
         x.sort(axis=0)
+        # Classes are built from positions in the sorted values, so they must
+        # also be scored against the sorted values.
+        self._y_sorted = ys = np.sort(self.y)
         # find best of initial solutions
         solution = 0
         best_tss = x.var() * x.shape[0]
@@ -2780,7 +2783,7 @@ class MaxP(MapClassifier):
                         classes[seed_id] = current
                     else:
                         growing = False
-            tss = _fit(self.y, classes)
+            tss = _fit(ys, classes)
             tss_all[solution] = tss
             if tss < best_tss:
                 best_solution = classes
@@ -2832,13 +2835,11 @@ class MaxP(MapClassifier):
                 total_moves += n_moves
             if not total_moves:
                 swapping = False
-        xs = self.y.copy()
-        xs.sort()
-        self.bins = np.array([xs[cl][-1] for cl in classes])
+        self.bins = np.array([ys[cl][-1] for cl in classes])
 
     def _ss(self, class_def):
         """Calculates sum of squares for a class."""
-        yc = self.y[class_def]
+        yc = self._y_sorted[class_def]
         css = yc - yc.mean()
         css *= css
         return sum(css)

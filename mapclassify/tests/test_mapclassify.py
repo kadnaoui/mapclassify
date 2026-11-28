@@ -701,16 +701,23 @@ class TestMaxP:
         mp = MaxP(self.V)
         numpy.testing.assert_array_almost_equal(
             mp.bins,
-            numpy.array([3.16000e00, 1.26300e01, 1.67000e01, 2.04700e01, 4.11145e03]),
+            numpy.array([4.51000e00, 1.03300e01, 1.92050e02, 7.22850e02, 4.11145e03]),
         )
         numpy.testing.assert_array_almost_equal(
-            mp.counts, numpy.array([18, 16, 3, 1, 20])
+            mp.counts, numpy.array([22, 9, 21, 5, 1])
         )
 
         with pytest.raises(
             ValueError, match="Not enough unique values in array to form 5 classes."
         ):
             MaxP(numpy.array([1, 1, 1, 1]))
+
+    def test_MaxP_does_not_depend_on_order(self):
+        y = numpy.asarray(self.V)
+        perm = numpy.random.default_rng(1).permutation(len(y))
+        expected = MaxP(numpy.sort(y)).bins
+        numpy.testing.assert_array_almost_equal(MaxP(y).bins, expected)
+        numpy.testing.assert_array_almost_equal(MaxP(y[perm]).bins, expected)
 
 
 class TestGadf:
